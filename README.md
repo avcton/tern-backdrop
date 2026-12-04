@@ -80,8 +80,8 @@ Tints and the dim follow Tern's appearance: a light wash in light mode, a dark o
 | Material | Glass, Clear or Solid panels (Tern's own setting) | Tern's |
 | Panel opacity | How solid Tern's panels are; hidden for Solid | Tern's |
 | Desktop blur | Blurs the desktop behind the window; Clear only | Tern's |
-| Top bar tint | Darkens the tab bar so tabs stay readable | 60% |
-| Widget bar tint | The same for the widget bar along the window's foot | 60% |
+| Tab bar tint | Darkens the tab bar so tabs stay readable, wherever the layout puts it | 60% |
+| Widget bar tint | The same for the widget bar | 60% |
 
 ## Good to know
 

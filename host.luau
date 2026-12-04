@@ -613,10 +613,10 @@ local function view(s)
 	-- is off, since there's nothing behind the bars to tint against.
 	local no_bg = if c.mode == "off" then "No backdrop to tint against. Set a Source on the Background page." else nil
 	local bars = {
-		{ id = "bar", label = "Top bar tint", hint = "Darkens the tab bar so tabs stay readable.",
+		{ id = "bar", label = "Tab bar tint", hint = "Darkens the tab bar so tabs stay readable.",
 			disabled = no_bg, changed = c.bar ~= DEFAULTS.bar, defaultLabel = tostring(DEFAULTS.bar) .. "%",
 			control = { k = "number", value = c.bar, min = 0, max = 100, step = 5, unit = "%" } },
-		{ id = "status", label = "Widget bar tint", hint = "Same for the widget bar along the window's foot, when it's shown.",
+		{ id = "status", label = "Widget bar tint", hint = "Same for the widget bar, when it's shown.",
 			disabled = no_bg, changed = c.status ~= DEFAULTS.status, defaultLabel = tostring(DEFAULTS.status) .. "%",
 			control = { k = "number", value = c.status, min = 0, max = 100, step = 5, unit = "%" } },
 	}

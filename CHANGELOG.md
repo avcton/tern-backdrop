@@ -4,6 +4,10 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+
+- **Top bar tint** is now **Tab bar tint**, and the widget bar's hint no longer says it sits at the window's foot: the Dock layout puts the tab bar at the bottom and the widget bar at the top.
+
 ### Fixed
 
 - **Backdrop: Switch Background** opens again on Tern 0.9.43; it closed the moment it opened.
