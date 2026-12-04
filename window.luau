@@ -216,9 +216,15 @@ local function bar_css(c): string
 		table.insert(css, string.format(
 			"html.lay-rail nav#tabbar { background-image: linear-gradient(90deg, rgb(from var(--bd-scrim) r g b / %.2f) 75%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 12px 12px 0 !important; }",
 			a))
+		local s = math.clamp(c.status, 0, 100) / 100
 		table.insert(css, string.format(
 			"footer#widgetbar { background-color: transparent !important; background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / 0), rgb(from var(--bd-scrim) r g b / %.2f) 40%%) !important; border-radius: 12px 12px 0 0 !important; }",
-			math.clamp(c.status, 0, 100) / 100))
+			s))
+		-- Dock (Tern 0.9.35+) swaps the bars: the tab dock sits at the bottom and the widget
+		-- bar at the top, so each tint fades the other way.
+		table.insert(css, string.format(
+			"html.lay-dock nav#tabbar { background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / 0), rgb(from var(--bd-scrim) r g b / %.2f) 40%%) !important; border-radius: 12px 12px 0 0 !important; }\nhtml.lay-dock footer#widgetbar { background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / %.2f) 60%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 0 12px 12px !important; }",
+			a, s))
 	end
 	return table.concat(css, "\n")
 end
