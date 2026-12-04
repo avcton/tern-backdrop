@@ -419,8 +419,10 @@ tern.command({
 -- leaves it. Tern's own glimpse closes on click-away too, but fills the whole tab.
 local picker: number? = nil
 
-tern.on("focus", function(ev, cx)
-	if picker and ev.pane ~= picker then
+tern.on("focus", function(_ev, cx)
+	-- Ask where focus is now: on Tern 0.9.43, floating the picker queues a passing
+	-- focus event for its owner, which closed the picker as it opened.
+	if picker and cx.session:focused() ~= picker then
 		local pane = picker
 		picker = nil
 		pcall(cx.layout.close, cx.layout, pane)

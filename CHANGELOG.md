@@ -2,6 +2,12 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Backdrop: Switch Background** opens again on Tern 0.9.43; it closed the moment it opened.
+
 ## [1.3.0] - 2026-11-18
 
 ### Changed
