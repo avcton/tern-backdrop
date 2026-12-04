@@ -12,6 +12,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 
 - **Backdrop: Switch Background** opens again on Tern 0.9.43; it closed the moment it opened.
 - In the Dock layout, the tab bar and widget bar tints fade toward the panes instead of away from them.
+- On the settings page, Source's Gradient, Media and Off fit beside its label again in a half-width pane instead of wrapping onto a line of their own.
 
 ## [1.3.0] - 2026-11-18
 
