@@ -163,7 +163,11 @@ section.tn-pane:has(.sf-main[data-surface='plugin.backdrop.switcher'] .bd-leavin
 	animation: bd-pulse 1.2s var(--ease) 70;
 }
 
+/* On a narrow card the step gives way first, so the percentage stays inside the ring. */
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-step {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	color: var(--t2);
 }
 

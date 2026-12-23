@@ -15,6 +15,10 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 - **Panel opacity** sets Tern's Pane opacity, so the window's own Opacity (how much of the desktop shows through) stays as you set it in Tern's settings. Changing one setting on the Window page no longer puts back the earlier values of the others.
 - **Switch Background** draws its cards in Tern 1.0's theme colors, so they keep their look under Increase Contrast.
 
+### Fixed
+
+- On a narrow **Switch Background** card, the percentage stays inside the card.
+
 ## [1.3.1] - 2026-12-04
 
 ### Changed
