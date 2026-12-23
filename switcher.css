@@ -19,7 +19,7 @@
 	padding: 6px 6px 8px;
 	border: 1px solid var(--l2);
 	border-radius: var(--r-card);
-	background: var(--l1);
+	background: var(--fill-2);
 	gap: 0;
 	cursor: pointer;
 	transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
@@ -27,12 +27,12 @@
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card:hover {
 	border-color: var(--l4);
-	background: var(--l2);
+	background: var(--fill-3);
 }
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-sel {
 	border-color: var(--accent);
-	box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 28%);
+	box-shadow: 0 0 0 3px var(--accent-border);
 }
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-off {
@@ -48,7 +48,7 @@
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-wait:hover {
 	border-color: var(--l2);
-	background: var(--l1);
+	background: var(--fill-2);
 }
 
 /* The picked card while it switches: its border becomes a glass ring with a comet of accent
@@ -57,11 +57,11 @@
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-run:hover {
 	border-color: transparent;
 	background:
-		linear-gradient(180deg, rgb(from var(--accent) r g b / 8%), transparent 55%),
-		var(--l1);
+		linear-gradient(180deg, var(--accent-tint), transparent 55%),
+		var(--fill-2);
 	box-shadow:
 		inset 0 1px 0 var(--glass-hi),
-		0 10px 28px -12px rgb(from var(--accent) r g b / 55%);
+		0 10px 28px -12px var(--accent-ring);
 }
 
 /* Both layers are a 3px ring hugging the card's edge, cut out of a full box by the mask. */
@@ -82,7 +82,7 @@
 
 /* The glass track. */
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-run::before {
-	background-color: light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 12%));
+	background-color: var(--fill-3);
 }
 
 /* The comet: a tail fading in behind a bright head, which glints white in dark mode.
@@ -90,16 +90,16 @@
    infinite: Tern paces endless plugin animations to ~15 fps on battery, which made the
    comet step; this one only lives for a switch, well under its 84 s. */
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-run::after {
-	background-image: conic-gradient(from 0deg, transparent 0 45%, rgb(from var(--accent) r g b / 35%) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
+	background-image: conic-gradient(from 0deg, transparent 0 45%, var(--accent-border) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
 	animation: bd-roll 1.4s linear 60;
 }
 
 @keyframes bd-roll {
 	from {
-		background-image: conic-gradient(from 0deg, transparent 0 45%, rgb(from var(--accent) r g b / 35%) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
+		background-image: conic-gradient(from 0deg, transparent 0 45%, var(--accent-border) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
 	}
 	to {
-		background-image: conic-gradient(from 360deg, transparent 0 45%, rgb(from var(--accent) r g b / 35%) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
+		background-image: conic-gradient(from 360deg, transparent 0 45%, var(--accent-border) 75%, var(--accent) 95%, light-dark(var(--accent), rgb(255 255 255 / 90%)) 99%, transparent 100%);
 	}
 }
 
@@ -109,8 +109,8 @@
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-done {
 	box-shadow:
 		inset 0 1px 0 var(--glass-hi),
-		0 0 0 4px rgb(from var(--accent) r g b / 18%),
-		0 12px 32px -10px rgb(from var(--accent) r g b / 65%);
+		0 0 0 4px var(--accent-tint-strong),
+		0 12px 32px -10px var(--accent-ring);
 }
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-card.bd-done::before {
@@ -179,16 +179,16 @@ section.tn-pane:has(.sf-main[data-surface='plugin.backdrop.switcher'] .bd-leavin
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-done .bd-step,
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-done .bd-pct {
-	color: var(--accent);
+	color: var(--accent-ink);
 }
 
 @keyframes bd-pulse {
 	0%,
 	100% {
-		box-shadow: 0 0 0 0 rgb(from var(--accent) r g b / 50%);
+		box-shadow: 0 0 0 0 var(--accent-ring);
 	}
 	50% {
-		box-shadow: 0 0 0 4px rgb(from var(--accent) r g b / 0%);
+		box-shadow: 0 0 0 4px transparent;
 	}
 }
 
@@ -236,7 +236,7 @@ section.tn-pane:has(.sf-main[data-surface='plugin.backdrop.switcher'] .bd-leavin
 	position: relative;
 	height: 0;
 	padding-bottom: 51.67%;
-	background: var(--l2);
+	background: var(--fill-3);
 }
 
 .sf-main[data-surface='plugin.backdrop.switcher'] .bd-ph-label {
