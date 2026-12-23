@@ -654,6 +654,13 @@ local function view(s)
 			changed = c.speed ~= DEFAULTS.speed, defaultLabel = tostring(DEFAULTS.speed) .. "s",
 			control = { k = "number", value = c.speed, min = 4, max = 60, step = 2, unit = "s" } })
 	end
+	-- Tern's own background (Settings › Appearance › Background) covers Backdrop in shells
+	-- and agent chats, so two backgrounds show at once.
+	if c.mode ~= "off" and t.bg and not window_value(c, "tern_bg_off") then
+		add({ id = "tern_bg", label = "Tern's terminal background", hint = media.name(t.bg),
+			warning = "Shells and agent chats show it over Backdrop.",
+			control = { k = "action", act = "tern_bg_off", label = "Turn off" } })
+	end
 
 	-- From Tern's own setting docs: pane_opacity is the panes' alpha over what's behind them
 	-- (opacity, the window's, also lets the desktop through); blur only applies to the
@@ -905,6 +912,9 @@ tern.block.define("settings", {
 			elseif ev.act == "choose" then
 				-- cx:prompt only exists in the window half; it watches this request.
 				request_pick(s, cx)
+			elseif ev.act == "tern_bg_off" then
+				set_window(c, "tern_bg_off", true)
+				save(c)
 			elseif ev.act == "close" then
 				s.editing = nil
 			end

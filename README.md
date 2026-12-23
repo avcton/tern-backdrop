@@ -72,6 +72,7 @@ Tints and the dim follow Tern's appearance: a light wash in light mode, a dark o
 | Dim | 0 to 90% | 30% |
 | Strength | Gradient opacity, 5 to 100% | 55% |
 | Loop length | Seconds per gradient sweep | 18 s |
+| Tern's terminal background | **Turn off**; shown only while Tern's own background (Settings › Appearance › Background) is on, since shells and agent chats draw it over Backdrop | Tern's |
 
 **Window page** (applies to every Tern window)
 

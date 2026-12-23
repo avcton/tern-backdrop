@@ -239,9 +239,12 @@ local function mirror(cx)
 	local s = cx.settings
 	local cur = { opacity = s:get("opacity"), pane_opacity = s:get("pane_opacity"), blur = s:get("blur"),
 		material = s:get("material") }
+	-- Tern 1.0.3's own terminal background, drawn over Backdrop in shells and agent chats.
+	local ok_bg, bg = pcall(s.get, s, "background.source")
+	cur.bg = if ok_bg and type(bg) == "table" then bg.file or bg.folder else nil
 	local prev = tern.kv.get("tern")
 	if prev and prev.opacity == cur.opacity and prev.pane_opacity == cur.pane_opacity and prev.blur == cur.blur
-		and prev.material == cur.material then
+		and prev.material == cur.material and prev.bg == cur.bg then
 		return
 	end
 	local ok_o, d_o = pcall(s.describe, s, "pane_opacity")
@@ -366,7 +369,13 @@ local function tick(cx, token: number)
 					patch[k] = c.win[k]
 				end
 			end
-			cx.settings:set_many(patch)
+			if next(patch) then
+				cx.settings:set_many(patch)
+			end
+			-- A patch table can't carry nil, which is what turns Tern's background off.
+			if c.win.tern_bg_off then
+				cx.settings:set("background.source", nil)
+			end
 			tern.kv.set("win_applied", win_rev)
 			-- Mirror now: once applied, the page shows Tern's values instead of the request.
 			last_mirror = -math.huge
