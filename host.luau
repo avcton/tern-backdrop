@@ -874,7 +874,6 @@ tern.block.define("settings", {
 			local now = signature()
 			if now ~= last then
 				last = now
-				-- A pane closed with Tern's own x has no close hook; rendering it fails, ending the chain.
 				if not pcall(cx.render, cx) then
 					return
 				end
@@ -884,6 +883,9 @@ tern.block.define("settings", {
 		end
 		tern.timer(1000, poll)
 		return s
+	end,
+	unmount = function(s)
+		s.closed = true
 	end,
 	title = function()
 		return "Backdrop"
@@ -1178,6 +1180,9 @@ tern.block.define("switcher", {
 			end
 		end
 		return s
+	end,
+	unmount = function(s)
+		s.closed = true
 	end,
 	title = function()
 		return "Switch background"
