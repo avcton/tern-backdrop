@@ -763,6 +763,16 @@ end
 -- page open. `started` lives in memory: after a reload, an unfinished request runs again
 -- instead of showing "Importing…" forever.
 local started: string? = nil
+
+-- Imports asked for in the host (Recent, the picker, Open with) start at once, and through
+-- tern.kv too: the page shows them, and a result without its request made the poller run
+-- the previous request again after a reload.
+local function start_import(job: Job)
+	tern.kv.set("import_req", { id = job.id, path = job.path })
+	started = job.id
+	run_import(job)
+end
+
 local function poll_imports()
 	local req = tern.kv.get("import_req")
 	local res = tern.kv.get("import_result") or {}
@@ -906,7 +916,7 @@ tern.block.define("settings", {
 		if ev.ev == "change" and ev.item == "recent" then
 			s.editing = nil
 			if ev.value and ev.value ~= c.source then
-				tern.kv.set("import_req", { id = tern.now() .. ":" .. ev.value, path = ev.value })
+				start_import({ id = tern.now() .. ":" .. ev.value, path = ev.value })
 			end
 			return
 		end
@@ -999,7 +1009,7 @@ local function switch_pick(s, cx)
 	end
 	local id = tern.now() .. ":" .. r.path
 	s.switching, s.error = { id = id, path = r.path, pct = 5, step = if r.kind == "video" then "Converting" else "Preparing" }, nil
-	tern.kv.set("import_req", { id = id, path = r.path })
+	start_import({ id = id, path = r.path })
 	local shown, last_render = "", tern.now()
 	local function watch()
 		local sw = s.switching
@@ -1256,7 +1266,7 @@ tern.block.define("apply", {
 		tern.timer(0, function()
 			if job then
 				job.cb = finish
-				run_import(job)
+				start_import(job)
 				watch(job)
 			else
 				finish(false, "No file given")

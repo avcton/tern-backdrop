@@ -34,6 +34,7 @@ Logs: macOS `~/Library/Logs/Tern/tern.log` (window half) and `tern-daemon.log` (
 - **The keyframes name is unique per import** (`backdrop-play-<rev>`); a fixed name kept the old clip playing.
 - **The background goes on `body`**, with `main#panel` made transparent; `#panel` doesn't cover the window in Rail and Tiles layouts.
 - **Delete old media only after a window reports it applied the new one** (`applied == config.image`), or windows flash Tern's own background.
+- **Host-side imports go through `start_import`**, which writes the `import_req` it answers. A result with no matching request made the poller rerun the previous request after a reload, putting the old background back.
 - **`icon.svg` keeps a 16-unit viewBox.** Tern draws a plugin icon at its viewBox size; at 64 it filled four palette rows.
 - **Video progress comes from `showinfo` on ffmpeg's stderr.** Anything ffmpeg prints to stdout arrives only when it exits.
 - Paths and tools must work on macOS, Linux and Windows: use `media.home()`, `find_tool()`, and never assume `/` or Homebrew.
