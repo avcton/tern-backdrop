@@ -15,6 +15,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 - Needs Tern 1.0.1 or later.
 - **Panel opacity** sets Tern's Pane opacity, so the window's own Opacity (how much of the desktop shows through) stays as you set it in Tern's settings. Changing one setting on the Window page no longer puts back the earlier values of the others.
 - **Switch Background** draws its cards in Tern 1.0's theme colors, so they keep their look under Increase Contrast.
+- Without ffmpeg, the note that images over 4096 px won't show is a warning toast instead of a success one.
 
 ### Fixed
 

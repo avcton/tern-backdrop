@@ -381,7 +381,7 @@ local function tick(cx, token: number)
 		local res = tern.kv.get("import_result")
 		if cx and res and res.id ~= last_result then
 			last_result = res.id
-			cx:toast(if res.ok then "success" else "error", res.msg)
+			cx:toast(res.level or (if res.ok then "success" else "error"), res.msg)
 		end
 	end)
 	if not ok then

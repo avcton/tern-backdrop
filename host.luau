@@ -17,8 +17,9 @@ local MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
 
 local WINDOWS = tern.runtime.os == "windows"
 
--- How an import reports back: ok and the message the windows toast.
-type Done = (boolean, string) -> ()
+-- How an import reports back: ok, the message the windows toast, and its toast level
+-- when that isn't plain success or error.
+type Done = (boolean, string, string?) -> ()
 -- One import request as run_import runs it. While a video converts, `frac` is how far
 -- (0 to 1) and `child` its ffmpeg, which unload stops.
 type Job = { id: string, path: string, cb: Done?, frac: number?, child: Child? }
@@ -460,12 +461,12 @@ local function import_image(job: Job, finished: Done)
 		finished(false, problem or "Can't use that file.")
 		return
 	end
-	local function done(ok: boolean, msg: string)
+	local function done(ok: boolean, msg: string, level: string?)
 		if ok then
 			remember(path)
 			prune_recent(path)
 		end
-		finished(ok, msg)
+		finished(ok, msg, level)
 	end
 	local ext = media.ext(path)
 	if kind == "video" then
@@ -476,11 +477,11 @@ local function import_image(job: Job, finished: Done)
 		return
 	end
 	local c = config()
-	local function finish(rel: string, msg: string)
+	local function finish(rel: string, msg: string, level: string?)
 		local cc = config()
 		cc.image, cc.source, cc.mode, cc.anim = rel, path, "image", nil
 		save(cc)
-		done(true, msg)
+		done(true, msg, level)
 	end
 	-- Tern paints nothing for an image over SHEET_MAX px a side, so rasters go through ffmpeg,
 	-- which shrinks them to fit (smaller ones keep their size). SVG scales by itself.
@@ -510,8 +511,11 @@ local function import_image(job: Job, finished: Done)
 	clear_assets(nil)
 	local rel = media_path(c, "bg", ext)
 	tern.fs.write(rel, bytes)
-	finish(rel, if ext == "svg" then "Backdrop set"
-		else "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint())
+	if ext == "svg" then
+		finish(rel, "Backdrop set")
+	else
+		finish(rel, "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint(), "warning")
+	end
 end
 
 -- One import at a time (run_import): the one running, and the newest request waiting.
@@ -731,13 +735,13 @@ local function run_import(job: Job)
 	end
 	active = job
 	local settled = false
-	local function finish(ok: boolean, msg: string)
+	local function finish(ok: boolean, msg: string, level: string?)
 		if settled then
 			return
 		end
 		settled = true
 		-- Every window toasts results it hasn't seen (window.luau).
-		tern.kv.set("import_result", { id = job.id, ok = ok, msg = msg })
+		tern.kv.set("import_result", { id = job.id, ok = ok, msg = msg, level = level })
 		if job.cb then
 			pcall(job.cb, ok, msg)
 		end
