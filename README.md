@@ -19,7 +19,7 @@ An animated gradient, your own image, or a looping video behind the whole [Tern]
 
 ## Install
 
-Needs Tern 1.0.1 or later; built and tested on Tern 0.9.43 on macOS (0.9.23 on Windows). Linux is supported but not yet tested on a real machine; reports are welcome.
+Needs Tern 1.0.1 or later; built and tested on Tern 1.0.3 on macOS (0.9.23 on Windows). Linux is supported but not yet tested on a real machine; reports are welcome.
 
 > [!IMPORTANT]
 > The gradient and small images work as they are. Videos, GIFs and images larger than 4096 px need [ffmpeg](https://ffmpeg.org):
@@ -92,8 +92,8 @@ Tints and the dim follow Tern's appearance: a light wash in light mode, a dark o
 | Frames | At most 120, at up to 15 fps. Longer clips drop to a lower fps; frames are up to 960 px wide and shrink to fit three 4096 px sheets. |
 | Loop seam | When the last frame doesn't match the first, the end is crossfaded into the start so the loop doesn't jump. |
 | Memory | A video uses up to three decoded 4096 px sheets on the GPU, about 64 MB each. |
-| Reduce motion | With the system's reduce motion setting on, a video holds its first frame. |
-| Layouts | Studio, Rail, Float and Tiles, side tabs, and Islands or Compact density are all covered. |
+| Reduce motion | With Tern's Reduce motion on (Settings › Appearance; it follows the system's by default), a video holds its first frame. |
+| Layouts | Studio, Rail, Float, Tiles and Dock, side tabs, and Islands or Compact density are all covered. |
 | Tern updates | Backdrop styles Tern's own window parts (`body`, `nav#tabbar`, `aside#sidebar`, `footer#widgetbar`). A Tern update that renames them can break the tints until Backdrop is updated. |
 
 How it works under the hood, and why, is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
