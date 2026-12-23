@@ -18,6 +18,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 
 ### Fixed
 
+- A plugin reload during a video import no longer leaves ffmpeg converting for nothing; the import starts over.
 - On a narrow **Switch Background** card, the percentage stays inside the card.
 
 ## [1.3.1] - 2026-12-04

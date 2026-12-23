@@ -20,8 +20,8 @@ local WINDOWS = tern.runtime.os == "windows"
 -- How an import reports back: ok and the message the windows toast.
 type Done = (boolean, string) -> ()
 -- One import request as run_import runs it. While a video converts, `frac` is how far
--- (0 to 1).
-type Job = { id: string, path: string, cb: Done?, frac: number? }
+-- (0 to 1) and `child` its ffmpeg, which unload stops.
+type Job = { id: string, path: string, cb: Done?, frac: number?, child: Child? }
 
 -- Finds a tool on PATH, then in the usual install places: a daemon started by launchd or
 -- systemd often has a shorter PATH than the user's shell.
@@ -293,6 +293,7 @@ local function import_animation(path: string, done: Done, job: Job)
 						end
 					end,
 					exit = guard(done, function(r)
+						job.child = nil
 						if limit then
 							limit:cancel()
 						end
@@ -313,6 +314,7 @@ local function import_animation(path: string, done: Done, job: Job)
 							if p.fps < 10 then " (long clip, so it's choppier; shorter loops look smoother)" else ""))
 					end),
 				})
+				job.child = child
 				limit = tern.timer(120000, function()
 					timed_out = true
 					child:kill("kill")
@@ -778,6 +780,14 @@ tern.timer(500, poll_imports)
 -- An orphaned ffmpeg (see media_path) has finished writing files nothing uses: prune again.
 tern.on("process_exit", function()
 	tern.kv.set("pruned", false)
+end)
+
+-- The reloaded plugin starts an unfinished import over (poll_imports), so the conversion
+-- running for this one would only write files nothing uses.
+tern.on("unload", function()
+	if active and active.child then
+		active.child:kill()
+	end
 end)
 
 -- On load: tidy Recent, and if the saved copy is gone (fresh install or update), import the
