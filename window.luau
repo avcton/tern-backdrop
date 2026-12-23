@@ -406,7 +406,7 @@ start()
 tern.command({
 	id = "settings",
 	title = "Backdrop: Settings",
-	icon = "image",
+	icon = "backdrop",
 	keys = { "ctrl+alt+shift+b" },
 	run = function(cx)
 		-- One settings pane: focus it if it's already open.
@@ -445,7 +445,7 @@ end)
 tern.command({
 	id = "switcher",
 	title = "Backdrop: Switch Background",
-	icon = "image",
+	icon = "backdrop",
 	keys = { "ctrl+alt+b" },
 	run = function(cx)
 		-- Also finds one left by a plugin reload, which reset `picker`.

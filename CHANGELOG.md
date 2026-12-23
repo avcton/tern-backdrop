@@ -2,6 +2,16 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Backdrop's own icon in the palette.
+
+### Changed
+
+- Needs Tern 1.0.1 or later.
+
 ## [1.3.1] - 2026-12-04
 
 ### Changed

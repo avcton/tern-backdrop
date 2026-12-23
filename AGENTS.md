@@ -10,6 +10,7 @@ Backdrop is a [Tern](https://stencil.so/tern) plugin written in Luau: an animate
 | `host.luau` | host half (daemon worker) | imports (ffprobe/ffmpeg), sprite-sheet planning, media files, Recent, the settings block's view and events |
 | `window.luau` | window half (one VM per window) | turning the config into CSS (`tern.css("bg"…)`, `"bar"`), applying window settings, mirroring Tern's settings, the path prompt, toasts |
 | `switcher.css` | manifest `styles` | the Switch background picker's card grid |
+| `icon.svg` | manifest `[icons]` | the plugin's icon (palette, README, the settings page's brand mark) |
 | `media.luau` | both | path normalizing and checks, per-OS home folder, display helpers |
 | `tern.d.luau` | tooling | generated types, committed so CI can type-check; regenerate with `tern plugin types .` after a Tern update |
 
@@ -33,6 +34,7 @@ Logs: macOS `~/Library/Logs/Tern/tern.log` (window half) and `tern-daemon.log` (
 - **The keyframes name is unique per import** (`backdrop-play-<rev>`); a fixed name kept the old clip playing.
 - **The background goes on `body`**, with `main#panel` made transparent; `#panel` doesn't cover the window in Rail and Tiles layouts.
 - **Delete old media only after a window reports it applied the new one** (`applied == config.image`), or windows flash Tern's own background.
+- **`icon.svg` keeps a 16-unit viewBox.** Tern draws a plugin icon at its viewBox size; at 64 it filled four palette rows.
 - Paths and tools must work on macOS, Linux and Windows: use `media.home()`, `find_tool()`, and never assume `/` or Homebrew.
 - Every error reaches the user as a toast and is logged.
 
