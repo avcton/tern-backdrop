@@ -4,7 +4,7 @@
 local media = require("./media")
 
 local DEFAULTS = { mode = "gradient", fit = "cover", dim = 30, speed = 18, intensity = 55, bar = 60, status = 60 }
-local WINDOW_KEYS = { "opacity", "blur", "material" }
+local WINDOW_KEYS = { "pane_opacity", "blur", "material" }
 
 local function cfg()
 	local c = tern.kv.get("config") or {}
@@ -231,17 +231,20 @@ local function bar_css(c): string
 end
 
 -- Publishes Tern's current window settings (and their ranges) for the settings page.
+-- pane_opacity is nil while it follows the window's opacity, which the page then shows.
 local function mirror(cx)
 	local s = cx.settings
-	local cur = { opacity = s:get("opacity"), blur = s:get("blur"), material = s:get("material") }
+	local cur = { opacity = s:get("opacity"), pane_opacity = s:get("pane_opacity"), blur = s:get("blur"),
+		material = s:get("material") }
 	local prev = tern.kv.get("tern")
-	if prev and prev.opacity == cur.opacity and prev.blur == cur.blur and prev.material == cur.material then
+	if prev and prev.opacity == cur.opacity and prev.pane_opacity == cur.pane_opacity and prev.blur == cur.blur
+		and prev.material == cur.material then
 		return
 	end
-	local ok_o, d_o = pcall(s.describe, s, "opacity")
+	local ok_o, d_o = pcall(s.describe, s, "pane_opacity")
 	local ok_b, d_b = pcall(s.describe, s, "blur")
 	local ok_m, d_m = pcall(s.describe, s, "material")
-	cur.ranges = { opacity = ok_o and d_o.range or nil, blur = ok_b and d_b.range or nil }
+	cur.ranges = { pane_opacity = ok_o and d_o.range or nil, blur = ok_b and d_b.range or nil }
 	cur.materials = ok_m and d_m.enum or nil
 	tern.kv.set("tern", cur)
 end
@@ -362,6 +365,8 @@ local function tick(cx, token: number)
 			end
 			cx.settings:set_many(patch)
 			tern.kv.set("win_applied", win_rev)
+			-- Mirror now: once applied, the page shows Tern's values instead of the request.
+			last_mirror = -math.huge
 		end
 		-- Tern's own window settings change rarely; checking them every 2 s is plenty.
 		if cx and t0 - last_mirror >= 2000 then

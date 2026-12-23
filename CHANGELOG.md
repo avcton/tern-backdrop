@@ -12,6 +12,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 ### Changed
 
 - Needs Tern 1.0.1 or later.
+- **Panel opacity** sets Tern's Pane opacity, so the window's own Opacity (how much of the desktop shows through) stays as you set it in Tern's settings. Changing one setting on the Window page no longer puts back the earlier values of the others.
 
 ## [1.3.1] - 2026-12-04
 

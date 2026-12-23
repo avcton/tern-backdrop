@@ -483,10 +483,11 @@ local function import_image(raw: string, finished: (boolean, string) -> ())
 		else "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint())
 end
 
+-- One of Tern's window settings: as asked while no window has applied the change yet,
+-- else Tern's own value (window.luau mirrors it).
 local function window_value(c, key: string)
-	local w = c.win or {}
-	if w[key] ~= nil then
-		return w[key]
+	if c.win and c.win[key] ~= nil and (c.win_rev or 0) ~= (tern.kv.get("win_applied") or 0) then
+		return c.win[key]
 	end
 	return (tern.kv.get("tern") or {})[key]
 end
@@ -508,7 +509,7 @@ local function view(s)
 	local c = config()
 	local t = tern.kv.get("tern") or {}
 	local ranges = t.ranges or {}
-	local op_r = ranges.opacity or { min = 0, max = 100 }
+	local op_r = ranges.pane_opacity or { min = 0, max = 100 }
 	local bl_r = ranges.blur or { min = 0, max = 100 }
 	local materials = {}
 	for _, m in (t.materials or { "Glass" }) do
@@ -592,7 +593,8 @@ local function view(s)
 			control = { k = "number", value = c.speed, min = 4, max = 60, step = 2, unit = "s" } })
 	end
 
-	-- From Tern's own setting docs: opacity is the panels' alpha; blur only applies to the
+	-- From Tern's own setting docs: pane_opacity is the panes' alpha over what's behind them
+	-- (opacity, the window's, also lets the desktop through); blur only applies to the
 	-- Clear material and blurs the desktop, which an image or video background covers.
 	local material = window_value(c, "material") or materials[1].value
 	local panels = {
@@ -600,9 +602,11 @@ local function view(s)
 			control = { k = "choice", value = material, options = materials } },
 	}
 	if material ~= "Solid" then
-		table.insert(panels, { id = "opacity", label = "Panel opacity",
+		-- Until it's set, pane opacity follows the window's opacity.
+		local value = window_value(c, "pane_opacity") or window_value(c, "opacity") or 100
+		table.insert(panels, { id = "pane_opacity", label = "Panel opacity",
 			hint = "How solid Tern's panels are. Lower shows more of the background through them.",
-			control = { k = "number", value = window_value(c, "opacity") or 100, min = op_r.min, max = op_r.max, step = 5, unit = "%" } })
+			control = { k = "number", value = value, min = op_r.min, max = op_r.max, step = 5, unit = "%" } })
 	end
 	if material == "Clear" then
 		table.insert(panels, { id = "blur", label = "Desktop blur", hint = "Blurs your desktop behind the window.",
@@ -653,9 +657,10 @@ local function view(s)
 	}
 end
 
+-- Only the setting just changed: a window applies c.win whole, and an older entry would
+-- undo what was changed in Tern's own settings since.
 local function set_window(c, key: string, value)
-	c.win = c.win or {}
-	c.win[key] = value
+	c.win = { [key] = value }
 	c.win_rev = (c.win_rev or 0) + 1
 end
 
@@ -824,7 +829,7 @@ tern.block.define("settings", {
 			return
 		end
 		local item, value = ev.item, ev.value
-		if item == "opacity" or item == "blur" or item == "material" then
+		if item == "pane_opacity" or item == "blur" or item == "material" then
 			if value == nil then
 				return
 			end
