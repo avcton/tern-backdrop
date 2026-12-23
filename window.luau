@@ -406,6 +406,7 @@ start()
 tern.command({
 	id = "settings",
 	title = "Backdrop: Settings",
+	description = "The background behind Tern, and how its panels and bars sit over it.",
 	icon = "backdrop",
 	keys = { "ctrl+alt+shift+b" },
 	run = function(cx)
@@ -445,6 +446,7 @@ end)
 tern.command({
 	id = "switcher",
 	title = "Backdrop: Switch Background",
+	description = "Pick one of your recent images or videos as the background.",
 	icon = "backdrop",
 	keys = { "ctrl+alt+b" },
 	run = function(cx)

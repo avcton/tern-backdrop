@@ -7,6 +7,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 ### Added
 
 - Backdrop's own icon in the palette.
+- Settings › Keyboard describes both commands, under Backdrop.
 
 ### Changed
 
