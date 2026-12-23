@@ -49,3 +49,7 @@ Logs: macOS `~/Library/Logs/Tern/tern.log` (window half) and `tern-daemon.log` (
 ## Verify
 
 There is no test suite. After a change, reload, then exercise the path in a real window: import an image and a video, switch Source, change Dim, open both settings pages, and check the logs for `backdrop … took` warnings or errors. `tern ctl css NAME FILE` parse-checks generated CSS without touching the window if you scope selectors to a class that matches nothing.
+
+Type-check as CI does, with the latest luau-lsp: `luau-lsp analyze --definitions=tern.d.luau host.luau window.luau media.luau`. Definitions from Tern 1.0.2 and older fail on luau-lsp 1.71; regenerate them on 1.0.3 or later.
+
+After a Tern update, `tern plugin test . SCENARIO.txt --out /tmp/shots` runs a scenario against this checkout in a headless Tern with its own plugin data; keep the scenario and `--out` outside the plugin folder. `layout studio|rail|float|tiles|dock`, `tabs vertical`, `plugins run plugin.backdrop.settings`, `expect-node SELECTOR` and `shot NAME` cover the window parts the tints style and the settings page.
