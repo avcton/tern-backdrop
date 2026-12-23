@@ -106,7 +106,6 @@ end
 -- Studio and Float: Rail puts the tab rail beside it and Tiles insets it under the tab bar,
 -- which left Tern's plain glass showing there. #panel itself is made transparent.
 -- Tern's own background rules need !important to lose.
--- radial-gradient doesn't render in Tern 0.9.5; linear-gradient and url() do.
 local PANEL_CLEAR = "main#panel { background: transparent !important; }\n"
 local function css_for(c): string
 	local legacy = c.image ~= nil and string.sub(c.image, 1, #tern.plugin.data) ~= tern.plugin.data
@@ -209,9 +208,9 @@ local function bar_css(c): string
 			"nav#tabbar { background-color: transparent !important; background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / %.2f) 60%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 0 12px 12px !important; }",
 			a))
 		-- Side tabs (⌘⇧S): the tabs move into aside#sidebar, a full-height left column. Tint
-		-- the column instead, fading toward the panes; the nav inside it then stays clear.
+		-- the column too, fading toward the panes.
 		table.insert(css, string.format(
-			"aside#sidebar { background-color: transparent !important; background-image: linear-gradient(90deg, rgb(from var(--bd-scrim) r g b / %.2f) 75%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 12px 12px 0 !important; }\naside#sidebar nav#tabbar { background-image: none !important; }",
+			"aside#sidebar { background-color: transparent !important; background-image: linear-gradient(90deg, rgb(from var(--bd-scrim) r g b / %.2f) 75%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 12px 12px 0 !important; }",
 			a))
 		-- Rail: the tab bar itself is the full-height left column; tint it sideways like side tabs.
 		table.insert(css, string.format(
