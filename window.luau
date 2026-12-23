@@ -186,6 +186,10 @@ local function bar_css(c): string
 		-- The settings page's brand mark is Tern's (omp's) by default and has no prop; draw ours.
 		".sf-main[data-surface='plugin.backdrop.settings'] .pf-mark { background: url(icon.svg) center / contain no-repeat !important; box-shadow: none !important; border-radius: 6px !important; }",
 		".sf-main[data-surface='plugin.backdrop.settings'] .pf-mark > svg { display: none !important; }",
+		-- In the narrow icon rail Tern keeps the brand row's Close beside the mark, wider than
+		-- the rail, which pushed the mark off its centre. Close moves to the page's top right.
+		".sf-main[data-surface='plugin.backdrop.settings'] .pf.rail { position: relative; }",
+		".sf-main[data-surface='plugin.backdrop.settings'] .pf.rail .pf-close { position: absolute !important; top: 12px; right: 12px; margin: 0 !important; z-index: 5; }",
 		-- Tern's settings page shows a search field once it's wide enough, but searching is left
 		-- to the plugin. Two short pages don't need it, so hide it instead of a dead field.
 		".sf-main[data-surface='plugin.backdrop.settings'] .pf-search { display: none !important; }",
