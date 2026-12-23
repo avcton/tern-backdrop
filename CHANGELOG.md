@@ -6,6 +6,7 @@ All notable changes to Backdrop are listed here. The format follows [Keep a Chan
 
 ### Added
 
+- Importing a video shows how far the conversion got: "Importing clip.mp4… 42%" on the settings page and in the **Set as Tern background** pane, a percentage that follows it in **Switch Background**, and progress on the tab and in Tern's inbox.
 - Backdrop's own icon in the palette.
 - Settings › Keyboard describes both commands, under Backdrop.
 

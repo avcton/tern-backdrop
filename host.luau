@@ -17,6 +17,12 @@ local MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
 
 local WINDOWS = tern.runtime.os == "windows"
 
+-- How an import reports back: ok and the message the windows toast.
+type Done = (boolean, string) -> ()
+-- One import request as run_import runs it. While a video converts, `frac` is how far
+-- (0 to 1).
+type Job = { id: string, path: string, cb: Done?, frac: number? }
+
 -- Finds a tool on PATH, then in the usual install places: a daemon started by launchd or
 -- systemd often has a shorter PATH than the user's shell.
 local function find_tool(name: string): string?
@@ -80,7 +86,7 @@ end
 
 -- A process callback that errors (disk full, file vanished) would never report back and
 -- leave the import stuck at "Importing…". This reports the error through `done` instead.
-local function guard(done: (boolean, string) -> (), fn: (...any) -> ())
+local function guard(done: Done, fn: (...any) -> ())
 	return function(...)
 		local ok, err = pcall(fn, ...)
 		if not ok then
@@ -204,7 +210,7 @@ end
 
 -- Video or GIF -> sprite sheets in MEDIA/anim-<rev>-<ms>/, played by window.luau as a
 -- CSS background-image animation (the only kind of animation Tern keeps drawing when idle).
-local function import_animation(path: string, done: (boolean, string) -> ())
+local function import_animation(path: string, done: Done, job: Job)
 	local ffmpeg = find_tool("ffmpeg")
 	-- The ffprobe shipped beside this ffmpeg, so the two always match.
 	local sibling = ffmpeg and (string.gsub(ffmpeg, "ffmpeg(%.?[EXexe]*)$", "ffprobe%1"))
@@ -261,7 +267,8 @@ local function import_animation(path: string, done: (boolean, string) -> ())
 				local p = plan_frames(length, rate, st.width, st.height)
 				local c = config()
 				local dir = media_path(c, "anim")
-				local finish = string.format("fps=%d,crop='min(iw,ih*%.4f)':'min(ih,iw/%.4f)',scale=%d:%d:flags=lanczos,pad=iw+%d:ih+%d:%d:%d,fillborders=left=%d:right=%d:top=%d:bottom=%d:mode=smear,trim=end_frame=%d,tile=%dx%d",
+				-- showinfo logs each frame kept: the progress.
+				local finish = string.format("fps=%d,crop='min(iw,ih*%.4f)':'min(ih,iw/%.4f)',scale=%d:%d:flags=lanczos,pad=iw+%d:ih+%d:%d:%d,fillborders=left=%d:right=%d:top=%d:bottom=%d:mode=smear,trim=end_frame=%d,showinfo,tile=%dx%d",
 					p.fps, FRAME_ASPECT, FRAME_ASPECT, p.w, p.h, 2 * BLEED, 2 * BLEED, BLEED, BLEED,
 					BLEED, BLEED, BLEED, BLEED, p.frames, p.cols, p.rows)
 				local graph = if fade > 0
@@ -269,13 +276,30 @@ local function import_animation(path: string, done: (boolean, string) -> ())
 						fade, fade, fade, duration - 2 * fade, finish)
 					else "[0:v]" .. finish
 				tern.fs.mkdir(dir)
-				tern.process.run({ ffmpeg, "-y", "-v", "error", "-i", path, "-filter_complex", graph,
-					"-frames:v", tostring(p.sheets), "-q:v", "3", dir .. "/s%02d.jpg" },
-					{ cwd = tern.plugin.dir, timeout_ms = 120000 }, guard(done, function(r)
+				-- spawn has no timeout of its own: `limit` stops ffmpeg after two minutes.
+				local timed_out, limit = false, nil :: TimerHandle?
+				local failure = ""
+				-- Logging at info for showinfo, whose lines arrive as each frame passes (stdout
+				-- would be buffered until the end); `level` marks ffmpeg's own errors.
+				local child = tern.process.spawn({ ffmpeg, "-y", "-hide_banner", "-nostats", "-loglevel", "level+info",
+					"-i", path, "-filter_complex", graph, "-frames:v", tostring(p.sheets), "-q:v", "3", dir .. "/s%02d.jpg" }, {
+					cwd = tern.plugin.dir,
+					stderr = function(line)
+						local n = tonumber(string.match(line, "showinfo[^%]]*%] %[info%] n:%s*(%d+)") or "")
+						if n then
+							job.frac = math.min(1, (n + 1) / p.frames)
+						elseif failure == "" then
+							failure = string.match(line, "%[error%]%s*(.+)") or string.match(line, "%[fatal%]%s*(.+)") or ""
+						end
+					end,
+					exit = guard(done, function(r)
+						if limit then
+							limit:cancel()
+						end
 						local made = if tern.fs.exists(dir) then #tern.fs.list(dir) else 0
 						if r.status ~= 0 or made ~= p.sheets then
 							pcall(tern.fs.remove, dir)
-							done(false, proc_failed("Converting the video", r))
+							done(false, proc_failed("Converting the video", { stderr = failure, timed_out = timed_out }))
 							return
 						end
 						clear_assets(dir)
@@ -287,7 +311,12 @@ local function import_animation(path: string, done: (boolean, string) -> ())
 						done(true, string.format("Animated backdrop: %d frames at %d fps%s%s", p.frames, p.fps,
 							if fade > 0 then ", loop smoothed" else "",
 							if p.fps < 10 then " (long clip, so it's choppier; shorter loops look smoother)" else ""))
-					end))
+					end),
+				})
+				limit = tern.timer(120000, function()
+					timed_out = true
+					child:kill("kill")
+				end)
 			end))
 		end))
 end
@@ -422,8 +451,8 @@ end
 
 -- Imports an image (copied into MEDIA, so window.luau can inline it) or a
 -- video (converted to frames). `finished` runs once, possibly later.
-local function import_image(raw: string, finished: (boolean, string) -> ())
-	local path = media.normalize(raw)
+local function import_image(job: Job, finished: Done)
+	local path = media.normalize(job.path)
 	local kind, problem = media.check(path)
 	if not kind then
 		finished(false, problem or "Can't use that file.")
@@ -438,7 +467,7 @@ local function import_image(raw: string, finished: (boolean, string) -> ())
 	end
 	local ext = media.ext(path)
 	if kind == "video" then
-		local ok, err = pcall(import_animation, path, done)
+		local ok, err = pcall(import_animation, path, done, job)
 		if not ok then
 			done(false, tostring(err))
 		end
@@ -483,6 +512,33 @@ local function import_image(raw: string, finished: (boolean, string) -> ())
 		else "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint())
 end
 
+-- One import at a time (run_import): the one running, and the newest request waiting.
+local active: Job? = nil
+local waiting: Job? = nil
+
+-- The import request still waiting for its result, if any.
+local function pending_import(): { id: string, path: string }?
+	local req = tern.kv.get("import_req")
+	if req and req.id and req.id ~= (tern.kv.get("import_result") or {}).id then
+		return req
+	end
+	return nil
+end
+
+-- How far request `id` got, 0 to 100; only a video's conversion reports it.
+local function import_pct(id: string): number?
+	if active and active.id == id and active.frac then
+		return math.floor(active.frac * 100)
+	end
+	return nil
+end
+
+-- "Importing beach.mp4… 42%" for the page and the Open with pane.
+local function importing_text(req: { id: string, path: string }): string
+	local pct = import_pct(req.id)
+	return "Importing " .. media.name(req.path) .. "…" .. (if pct then " " .. pct .. "%" else "")
+end
+
 -- One of Tern's window settings: as asked while no window has applied the change yet,
 -- else Tern's own value (window.luau mirrors it).
 local function window_value(c, key: string)
@@ -516,8 +572,8 @@ local function view(s)
 		table.insert(materials, { value = m, label = m })
 	end
 
-	local importing = (tern.kv.get("import_req") or {}).id ~= nil
-		and (tern.kv.get("import_req") or {}).id ~= (tern.kv.get("import_result") or {}).id
+	local req = pending_import()
+	local importing = req ~= nil
 	local is_anim = c.anim ~= nil
 	-- Two sections per page, each named for what's in it, so the page label ("Background"),
 	-- section titles and row labels don't repeat each other.
@@ -539,8 +595,8 @@ local function view(s)
 	if c.mode == "image" then
 		local res = tern.kv.get("import_result") or {}
 		local hint
-		if importing then
-			hint = "Importing…"
+		if req then
+			hint = importing_text(req)
 		elseif c.source and not tern.fs.exists(c.source) and copy_present(c) then
 			hint = "Original moved or renamed. Still showing the saved copy."
 		elseif c.source and not copy_present(c) then
@@ -664,17 +720,14 @@ local function set_window(c, key: string, value)
 	c.win_rev = (c.win_rev or 0) + 1
 end
 
--- One import at a time. A request that arrives mid-import waits, and only the newest one
--- waiting runs: two concurrent imports could delete each other's files in MEDIA.
-local busy = false
-local waiting: { id: string, path: string, cb: ((boolean, string) -> ())? }? = nil
-
-local function run_import(job: { id: string, path: string, cb: ((boolean, string) -> ())? })
-	if busy then
+-- A request that arrives mid-import waits, and only the newest one waiting runs: two
+-- concurrent imports could delete each other's files in MEDIA.
+local function run_import(job: Job)
+	if active then
 		waiting = job
 		return
 	end
-	busy = true
+	active = job
 	local settled = false
 	local function finish(ok: boolean, msg: string)
 		if settled then
@@ -686,14 +739,14 @@ local function run_import(job: { id: string, path: string, cb: ((boolean, string
 		if job.cb then
 			pcall(job.cb, ok, msg)
 		end
-		busy = false
+		active = nil
 		local nxt = waiting
 		waiting = nil
 		if nxt then
 			run_import(nxt)
 		end
 	end
-	local ok, err = pcall(import_image, job.path, finish)
+	local ok, err = pcall(import_image, job, finish)
 	if not ok then
 		finish(false, tostring(err))
 	end
@@ -714,7 +767,7 @@ local function poll_imports()
 	-- Once a window reports it switched to the current background, the previous one's files
 	-- can go. Not mid-import: the new frames being written aren't in the config yet.
 	local current = config().image
-	if not busy and current and tern.kv.get("applied") == current and tern.kv.get("pruned") ~= current then
+	if not active and current and tern.kv.get("applied") == current and tern.kv.get("pruned") ~= current then
 		tern.kv.set("pruned", current)
 		clear_assets(current)
 	end
@@ -763,10 +816,26 @@ local function signature(): string
 	return tern.json.encode({
 		c.rev, c.win_rev,
 		(tern.kv.get("import_req") or {}).id, (tern.kv.get("import_result") or {}).id,
+		active and active.frac and math.floor(active.frac * 100),
 		tern.kv.get("tern"), tern.kv.get("recent"),
 		-- Renames happen outside Tern: include whether the original still exists.
 		c.source and tern.fs.exists(c.source),
 	})
+end
+
+-- The page's tab and the inbox show an import running, as a program's status would.
+local function import_status(s, cx)
+	local req = pending_import()
+	local key = if req then importing_text(req) else nil
+	if key == s.status then
+		return
+	end
+	s.status = key
+	if req then
+		pcall(cx.status, cx, "working", { msg = key, progress = import_pct(req.id) })
+	else
+		pcall(cx.status, cx, nil)
+	end
 end
 
 tern.block.define("settings", {
@@ -777,6 +846,7 @@ tern.block.define("settings", {
 			if s.closed then
 				return
 			end
+			import_status(s, cx)
 			local now = signature()
 			if now ~= last then
 				last = now
@@ -785,7 +855,8 @@ tern.block.define("settings", {
 					return
 				end
 			end
-			tern.timer(1000, poll)
+			-- Quicker while ffmpeg converts, so the percentage moves.
+			tern.timer(if active then 250 else 1000, poll)
 		end
 		tern.timer(1000, poll)
 		return s
@@ -904,7 +975,8 @@ end
 
 -- Stays open, a ring rolling round the picked card, until a window shows the new backdrop:
 -- the import and the window's apply take seconds, and a closed picker showed nothing meanwhile.
--- The percentage follows real steps: request sent, import done, each file the window encodes.
+-- The percentage follows real steps: request sent, each frame a video's conversion keeps,
+-- import done, each file the window encodes.
 local function switch_pick(s, cx)
 	local r = s.rows[s.sel]
 	if not (r and r.kind and not r.current) then
@@ -912,7 +984,7 @@ local function switch_pick(s, cx)
 		return
 	end
 	local id = tern.now() .. ":" .. r.path
-	s.switching, s.error = { id = id, path = r.path, pct = 10, step = if r.kind == "video" then "Converting" else "Preparing" }, nil
+	s.switching, s.error = { id = id, path = r.path, pct = 5, step = if r.kind == "video" then "Converting" else "Preparing" }, nil
 	tern.kv.set("import_req", { id = id, path = r.path })
 	local shown, last_render = "", tern.now()
 	local function watch()
@@ -939,11 +1011,11 @@ local function switch_pick(s, cx)
 			end
 			local image = config().image
 			local applied = tern.kv.get("apply_step") or {}
-			local pct = 40
+			local pct = 55
 			if image and tern.kv.get("applied") == image then
 				pct = 100
 			elseif image and applied.image == image and (applied.total or 0) > 0 then
-				pct = 40 + 60 * applied.done / applied.total
+				pct = 55 + 45 * applied.done / applied.total
 			end
 			if pct >= 100 then
 				sw.finished = true
@@ -975,6 +1047,11 @@ local function switch_pick(s, cx)
 			-- It never runs backwards.
 			sw.pct = math.max(sw.pct, math.floor(pct + 0.5))
 			sw.step = "Applying"
+		else
+			local converted = import_pct(id)
+			if converted then
+				sw.pct = math.max(sw.pct, 5 + converted // 2)
+			end
 		end
 		-- Renders when the line under the name changes, and at least every 450 ms as a
 		-- heartbeat: each frame wakes an idle window, whose half otherwise sat on the new
@@ -1136,19 +1213,37 @@ tern.block.define("switcher", {
 tern.block.define("apply", {
 	init = function(cx, args)
 		local path = args[1]
-		local s = { msg = "Importing " .. (path or "nothing") .. "…" }
+		local job: Job? = if path then { id = string.format("apply:%.3f", tern.now()), path = path } else nil
+		local s: { [string]: any } = { msg = if job then importing_text(job) else "Nothing to import" }
 		local function finish(ok: boolean, msg: string)
-			s.msg = msg
+			s.done, s.msg = true, msg
 			pcall(cx.render, cx)
 			tern.timer(50, function()
 				pcall(cx.exit, cx, if ok then 0 else 1)
 			end)
 		end
+		-- The pane and its tab follow a video's conversion.
+		local function watch(j: Job)
+			if s.done then
+				return
+			end
+			local text = importing_text(j)
+			if text ~= s.shown then
+				s.shown, s.msg = text, text
+				pcall(cx.status, cx, "working", { msg = text, progress = import_pct(j.id) })
+				pcall(cx.render, cx)
+			end
+			tern.timer(250, function()
+				watch(j)
+			end)
+		end
 		-- After init returns, so `s` is the block's state before any render. Goes through the
 		-- same one-at-a-time queue as the settings page; the windows toast the result.
 		tern.timer(0, function()
-			if path then
-				run_import({ id = string.format("apply:%.3f", tern.now()), path = path, cb = finish })
+			if job then
+				job.cb = finish
+				run_import(job)
+				watch(job)
 			else
 				finish(false, "No file given")
 			end

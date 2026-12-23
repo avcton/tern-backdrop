@@ -35,6 +35,7 @@ Logs: macOS `~/Library/Logs/Tern/tern.log` (window half) and `tern-daemon.log` (
 - **The background goes on `body`**, with `main#panel` made transparent; `#panel` doesn't cover the window in Rail and Tiles layouts.
 - **Delete old media only after a window reports it applied the new one** (`applied == config.image`), or windows flash Tern's own background.
 - **`icon.svg` keeps a 16-unit viewBox.** Tern draws a plugin icon at its viewBox size; at 64 it filled four palette rows.
+- **Video progress comes from `showinfo` on ffmpeg's stderr.** Anything ffmpeg prints to stdout arrives only when it exits.
 - Paths and tools must work on macOS, Linux and Windows: use `media.home()`, `find_tool()`, and never assume `/` or Homebrew.
 - Every error reaches the user as a toast and is logged.
 
