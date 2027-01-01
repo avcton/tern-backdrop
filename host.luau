@@ -591,7 +591,7 @@ end
 -- can sleep while a still-image window sits idle, which left the click doing nothing until
 -- other input arrived. Two follow-up renders shortly after deliver frames that wake it.
 local function request_pick(s, cx)
-	tern.kv.set("pick_req", { id = tern.now() })
+	tern.kv.set("pick_req", { id = tern.now(), pane = cx.pane })
 	for _, ms in { 450, 900 } do
 		tern.timer(ms, function()
 			s.wake = (s.wake or 0) + 1

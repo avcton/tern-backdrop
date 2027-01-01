@@ -328,6 +328,16 @@ tern.on("settings_changed", function()
 	end)
 end)
 
+-- Whether `pane` is in this window: with two open, each hears every request.
+local function has_pane(cx, pane: number): boolean
+	for _, p in cx.session:panes() do
+		if p.pane == pane then
+			return true
+		end
+	end
+	return false
+end
+
 local applied_rev = -1
 -- The last win_rev and pick_req this window looked at, whichever window took them.
 local seen_win, seen_pick = -1, nil
@@ -459,7 +469,7 @@ local function tick(cx, token: number)
 		local pick = tern.kv.get("pick_req")
 		if cx and pick and pick.id ~= seen_pick then
 			seen_pick = pick.id
-			if pick.id ~= reported("pick_done") then
+			if pick.id ~= reported("pick_done") and has_pane(cx, pick.pane) then
 				report(cx, "pick_done", pick.id)
 				prompt_path(cx)
 			end
