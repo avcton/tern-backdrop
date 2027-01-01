@@ -6,6 +6,58 @@ local media = require("./media")
 local DEFAULTS = { mode = "gradient", fit = "cover", dim = 30, speed = 18, intensity = 55, bar = 60, status = 60 }
 local WINDOW_KEYS = { "pane_opacity", "blur", "material" }
 
+-- Only the host half writes tern.kv: a write replaces the whole file, and both halves
+-- writing at once lost one of the changes. This window's values go to the host half
+-- instead, and wait here until it answers; the tick sends them again if it didn't.
+local outbox: { [string]: any } = {}
+local sending = false
+local failed_sends = 0
+local function flush(cx)
+	if sending or next(outbox) == nil then
+		return
+	end
+	local sent = table.clone(outbox)
+	local answer = cx.hosts:send("local", sent, { timeout_ms = 5000 })
+	sending = true
+	answer:next(function(_, err, next_cx)
+		sending = false
+		if err then
+			-- A few are normal: a window can load before its host half does.
+			failed_sends += 1
+			if failed_sends == 10 then
+				tern.log.warn("backdrop can't reach its host half; still trying", err)
+			end
+			return
+		end
+		failed_sends = 0
+		for key, value in sent do
+			-- Still there when it changed again meanwhile.
+			if outbox[key] == value then
+				outbox[key] = nil
+			end
+		end
+		if next_cx then
+			flush(next_cx)
+		end
+	end)
+end
+
+local function report(cx, key: string, value: any)
+	outbox[key] = value
+	if cx then
+		flush(cx)
+	end
+end
+
+-- A value this window reports, before or after the host half saved it.
+local function reported(key: string): any
+	local value = outbox[key]
+	if value ~= nil then
+		return value
+	end
+	return tern.kv.get(key)
+end
+
 local function cfg()
 	local c = tern.kv.get("config") or {}
 	for k, v in DEFAULTS do
@@ -245,7 +297,7 @@ local function mirror(cx)
 	-- Tern's own terminal background, drawn over Backdrop in shells and agent chats.
 	local bg = s:get("background.source")
 	cur.bg = if type(bg) == "table" then bg.file or bg.folder else nil
-	local prev = tern.kv.get("tern")
+	local prev = reported("tern")
 	if prev and prev.opacity == cur.opacity and prev.pane_opacity == cur.pane_opacity and prev.blur == cur.blur
 		and prev.material == cur.material and prev.bg == cur.bg then
 		return
@@ -255,7 +307,7 @@ local function mirror(cx)
 	local ok_m, d_m = pcall(s.describe, s, "material")
 	cur.ranges = { pane_opacity = ok_o and d_o.range or nil, blur = ok_b and d_b.range or nil }
 	cur.materials = ok_m and d_m.enum or nil
-	tern.kv.set("tern", cur)
+	report(cx, "tern", cur)
 end
 
 -- Dragging a slider in Tern's settings fires this for every step; one pass covers a burst.
@@ -288,10 +340,6 @@ local function warn_if_slow(what: string, t0: number)
 	end
 end
 
-local function request_import(path: string)
-	tern.kv.set("import_req", { id = tern.now() .. ":" .. path, path = path })
-end
-
 -- Tern's own text field (full editing, paste, selection), prefilled with the current file and
 -- selected, so typing or pasting replaces it. A bad path reopens the field with what was typed
 -- and the reason as a toast, so a typo costs one keystroke, not the whole path.
@@ -313,7 +361,7 @@ local function prompt_path(cx, value: string?)
 			prompt_path(target, text)
 			return
 		end
-		request_import(path)
+		report(ncx, "import_req", { id = tern.now() .. ":" .. path, path = path })
 	end)
 end
 
@@ -352,16 +400,16 @@ local function tick(cx, token: number)
 			end
 			-- Each encoded file and the install are one step, for the picker's percentage.
 			local total = #files + 1
-			local function step(done: number)
-				tern.kv.set("apply_step", { image = c1.image or false, done = done, total = total })
+			local function step(step_cx, done: number)
+				report(step_cx, "apply_step", { image = c1.image or false, done = done, total = total })
 			end
-			step(0)
-			local function install()
+			step(cx, 0)
+			local function install(install_cx)
 				local t1 = tern.now()
 				local c2 = cfg()
 				tern.css("bg", css_for(c2))
 				-- Tells the host half this window now shows c2.image, so it can delete the old one.
-				tern.kv.set("applied", c2.image or false)
+				report(install_cx, "applied", c2.image or false)
 				warn_if_slow("background sheet", t1)
 			end
 			local function warm(i: number)
@@ -369,10 +417,10 @@ local function tick(cx, token: number)
 					tern.timer(0, install)
 					return
 				end
-				tern.timer(0, function()
+				tern.timer(0, function(warm_cx)
 					local t1 = tern.now()
 					pcall(data_url, files[i])
-					step(i)
+					step(warm_cx, i)
 					warn_if_slow("encoding " .. media.name(files[i]), t1)
 					warm(i + 1)
 				end)
@@ -384,7 +432,7 @@ local function tick(cx, token: number)
 		end
 		local win_rev = c.win_rev or 0
 		if cx and c.win and win_rev ~= seen_win then
-			if win_rev ~= (tern.kv.get("win_applied") or 0) then
+			if win_rev ~= (reported("win_applied") or 0) then
 				local patch = {}
 				for _, k in WINDOW_KEYS do
 					if c.win[k] ~= nil then
@@ -400,7 +448,7 @@ local function tick(cx, token: number)
 				end
 				-- Mirror first: once applied, the page shows Tern's values instead of the request.
 				mirror(cx)
-				tern.kv.set("win_applied", win_rev)
+				report(cx, "win_applied", win_rev)
 			end
 			seen_win = win_rev
 		end
@@ -408,8 +456,8 @@ local function tick(cx, token: number)
 		local pick = tern.kv.get("pick_req")
 		if cx and pick and pick.id ~= seen_pick then
 			seen_pick = pick.id
-			if pick.id ~= tern.kv.get("pick_done") then
-				tern.kv.set("pick_done", pick.id)
+			if pick.id ~= reported("pick_done") then
+				report(cx, "pick_done", pick.id)
 				prompt_path(cx)
 			end
 		end
@@ -417,6 +465,9 @@ local function tick(cx, token: number)
 		if cx and res and res.id ~= last_result then
 			last_result = res.id
 			cx:toast(res.level or (if res.ok then "success" else "error"), res.msg)
+		end
+		if cx then
+			flush(cx)
 		end
 	end)
 	if not ok then

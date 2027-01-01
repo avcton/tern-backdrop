@@ -14,7 +14,7 @@ Backdrop is a [Tern](https://stencil.so/tern) plugin written in Luau: an animate
 | `media.luau` | both | path normalizing and checks, per-OS home folder, display helpers |
 | `tern.d.luau` | tooling | generated types, committed so CI can type-check; regenerate with `tern plugin types .` after a Tern update |
 
-The halves share nothing but `tern.kv` (`kv.json` in the plugin's data folder). Keys: `config` (bumps `rev` on every save), `recent`, `import_req` / `import_result`, `pick_req` / `pick_done`, `tern` (mirrored settings), `win_applied`, `apply_step` (the window's progress applying a backdrop, for the picker's percentage), `applied`, `pruned`.
+The halves share nothing but `tern.kv` (`kv.json` in the plugin's data folder), which only the host half writes; the window half sends its values there with `report`. Keys: `config` (bumps `rev` on every save), `recent`, `import_req` / `import_result`, `pick_req` / `pick_done`, `tern` (mirrored settings), `win_applied`, `apply_step` (the window's progress applying a backdrop, for the picker's percentage), `applied`, `pruned`.
 
 ## Develop
 
@@ -34,6 +34,7 @@ Logs: macOS `~/Library/Logs/Tern/tern.log` (window half) and `tern-daemon.log` (
 - **The keyframes name is unique per import** (`backdrop-play-<rev>`); a fixed name kept the old clip playing.
 - **The background goes on `body`**, with `main#panel` made transparent; `#panel` doesn't cover the window in Rail and Tiles layouts.
 - **Delete old media only after a window reports it applied the new one** (`applied == config.image`), or windows flash Tern's own background.
+- **Only the host half writes `tern.kv`.** Each write replaces the whole file, so two writers at once lose a change: with both halves writing, 10 of 240 quick clicks went missing. In the window half, use `report` and `reported`, never `tern.kv.set`.
 - **Solid panels need their own background** (`html.mat-solid … .tn-body`). Outside Tiles and Islands Tern paints them on `main#panel`, which Backdrop clears.
 - **File writes and removals finish off-thread** (Tern 1.0.8). Whatever needs the file, or its absence, goes in `:next`, which also gets the error; `pcall` no longer sees it, and a failed copy reported "Backdrop set".
 - **Host-side imports go through `start_import`**, which writes the `import_req` it answers. A result with no matching request made the poller rerun the previous request after a reload, putting the old background back.

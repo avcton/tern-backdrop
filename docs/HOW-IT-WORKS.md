@@ -1,6 +1,6 @@
 # How Backdrop works
 
-Tern plugins have two halves that share only a small key-value store. Backdrop's host half (`host.luau`) runs in Tern's session daemon and does the slow work: probing and converting files with ffmpeg. The window half (`window.luau`) runs once per window and turns the settings into a style sheet. Everything on screen is CSS; no Luau code runs per frame.
+Tern plugins have two halves that share only a small key-value store. Saving to it replaces the whole file, so only the host half does; windows send it what they have to save. Backdrop's host half (`host.luau`) runs in Tern's session daemon and does the slow work: probing and converting files with ffmpeg. The window half (`window.luau`) runs once per window and turns the settings into a style sheet. Everything on screen is CSS; no Luau code runs per frame.
 
 ## The background is one style sheet on the window
 

@@ -129,6 +129,15 @@ local function save(c)
 	tern.kv.set("config", c)
 end
 
+-- What the windows would save themselves, if two writers didn't lose changes
+-- (window.luau's outbox).
+tern.on("message", function(ev)
+	for key, value in ev.data do
+		tern.kv.set(key, value)
+	end
+	return true
+end)
+
 -- Imported media lives in the plugin's data folder: Tern reloads the whole plugin on any
 -- file change inside the plugin folder, and each reload drops and reinstalls the sheets,
 -- so imports there flashed the backdrop. window.luau inlines these files as data: URLs,
