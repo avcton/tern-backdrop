@@ -2,6 +2,12 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.2] - 2027-01-01
+
+### Fixed
+
+- With side tabs in the Studio, Rail and Float layouts, the top of the sidebar no longer shows a dark band; that strip got the tab bar tint twice.
+
 ## [1.5.1] - 2027-01-01
 
 ### Fixed
