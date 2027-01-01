@@ -207,6 +207,9 @@ local function bar_css(c): string
 			c.anim.frames, c.anim.fps))
 	end
 	if c.mode ~= "off" then
+		-- Solid panels paint nothing themselves except in Tiles and Islands: they sit on
+		-- main#panel, which is transparent here, so the backdrop showed through them.
+		table.insert(css, "html.mat-solid .tn-stage .tn-pane:not(.pip, .glimpse) .tn-body { background: var(--bg-3) !important; }")
 		local a = math.clamp(c.bar, 0, 100) / 100
 		table.insert(css, string.format(
 			"nav#tabbar { background-color: transparent !important; background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / %.2f) 60%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 0 12px 12px !important; }",
