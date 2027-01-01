@@ -2,6 +2,18 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2027-01-01
+
+### Changed
+
+- Needs Tern 1.0.8 or later, and says so when you install it on an older one.
+- The Window page picks up changes made in Tern's own settings sooner: Tern 1.0.8 tells Backdrop when a setting changes, so it no longer checks every two seconds.
+- An idle window reads Backdrop's settings file less often, which leaves less to stall on when the disk is busy.
+
+### Fixed
+
+- On Tern 1.0.8, an SVG (or any image, without ffmpeg) whose copy couldn't be saved still said "Backdrop set" and showed nothing. It now says why it failed and keeps the background you had.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added
