@@ -275,6 +275,9 @@ local function bar_css(c): string
 		table.insert(css, string.format(
 			"html.lay-rail nav#tabbar { background-image: linear-gradient(90deg, rgb(from var(--bd-scrim) r g b / %.2f) 75%%, rgb(from var(--bd-scrim) r g b / 0)) !important; border-radius: 0 12px 12px 0 !important; }",
 			a))
+		-- With side tabs these layouts put the tab bar on top of the sidebar, whose tint already
+		-- covers it; a second one there made a dark band.
+		table.insert(css, "html.tabs-v:is(.lay-studio, .lay-rail, .lay-float) nav#tabbar { background-image: none !important; }")
 		local s = math.clamp(c.status, 0, 100) / 100
 		table.insert(css, string.format(
 			"footer#widgetbar { background-color: transparent !important; background-image: linear-gradient(rgb(from var(--bd-scrim) r g b / 0), rgb(from var(--bd-scrim) r g b / %.2f) 40%%) !important; border-radius: 12px 12px 0 0 !important; }",
