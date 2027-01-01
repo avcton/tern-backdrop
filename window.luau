@@ -510,11 +510,14 @@ tern.command({
 			cx:toast("error", "Backdrop switcher unavailable", "The plugin's host half isn't loaded. Try: tern plugin reload")
 			return
 		end
-		-- About ten lines per row of cards, plus the key hint and the pane's frame.
-		local rows = math.ceil(#(tern.kv.get("recent") or {}) / media.PICKER_COLS)
-		local ok, err = cx.layout:float(pane, owner, "tr", { size = { 0.55, rows * 10 + 4 }, focus = true })
-		if not ok then
-			tern.log.warn("backdrop picker stays full size", err)
+		-- With no tab open there's nothing to float over, and the picker fills its own tab.
+		if owner then
+			-- About ten lines per row of cards, plus the key hint and the pane's frame.
+			local rows = math.ceil(#(tern.kv.get("recent") or {}) / media.PICKER_COLS)
+			local ok, err = cx.layout:float(pane, owner, "tr", { size = { 0.55, rows * 10 + 4 }, focus = true })
+			if not ok then
+				tern.log.warn("backdrop picker stays full size", err)
+			end
 		end
 		picker = pane
 		cx.layout:focus(pane)
