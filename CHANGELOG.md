@@ -2,6 +2,13 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] - 2027-01-01
+
+### Fixed
+
+- With Material on **Solid**, panels are opaque in the Studio, Rail, Float and Dock layouts too; the backdrop showed straight through them.
+- Quick clicks on the settings page no longer go missing now and then. Backdrop's two halves saved to the same file, and when both saved at once, one change was lost.
+
 ## [1.5.0] - 2027-01-01
 
 ### Changed
