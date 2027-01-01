@@ -135,6 +135,18 @@ end
 -- since a sheet's url() can't name a file outside the plugin folder.
 local MEDIA = tern.plugin.data .. "/media"
 
+-- Tern removes files off-thread. `after` runs once that settled, removed or not.
+local function remove(path: string, after: (() -> ())?)
+	tern.fs.remove(path):next(function(_, err)
+		if err and tern.fs.exists(path) then
+			tern.log.warn("backdrop couldn't remove a file", err)
+		end
+		if after then
+			after()
+		end
+	end)
+end
+
 -- Removes old backgrounds' files, but keeps `keep` (the new one) and the one still showing:
 -- each window swaps its sheet a moment after the config changes, and deleting the showing
 -- frames first made windows flash Tern's own background between missing frames.
@@ -144,7 +156,7 @@ local function clear_assets(keep: string?)
 	for _, name in tern.fs.list(MEDIA) do
 		local p = MEDIA .. "/" .. name
 		if p ~= keep and p ~= showing then
-			pcall(tern.fs.remove, p)
+			remove(p)
 		end
 	end
 end
@@ -300,7 +312,7 @@ local function import_animation(path: string, done: Done, job: Job)
 						end
 						local made = if tern.fs.exists(dir) then #tern.fs.list(dir) else 0
 						if r.status ~= 0 or made ~= p.sheets then
-							pcall(tern.fs.remove, dir)
+							remove(dir)
 							done(false, proc_failed("Converting the video", { stderr = failure, timed_out = timed_out }))
 							return
 						end
@@ -349,7 +361,7 @@ local function prune_thumbs(list: { string })
 	local ok, names = pcall(tern.fs.list, THUMBS)
 	for _, name in if ok then names else {} do
 		if not keep[THUMBS .. "/" .. name] then
-			pcall(tern.fs.remove, THUMBS .. "/" .. name)
+			remove(THUMBS .. "/" .. name)
 		end
 	end
 end
@@ -406,10 +418,13 @@ local function ensure_thumb(src: string, cb: ((boolean) -> ())?)
 				run(false)
 				return
 			end
-			if not ok then
-				pcall(tern.fs.remove, out)
+			if ok then
+				finish(true)
+			else
+				remove(out, function()
+					finish(false)
+				end)
 			end
-			finish(ok)
 		end)
 		if not started then
 			finish(false)
@@ -494,7 +509,7 @@ local function import_image(job: Job, finished: Done)
 		tern.process.run({ ffmpeg, "-y", "-v", "error", "-i", path, "-vf", fit, "-frames:v", "1", "-q:v", "2", rel },
 			{ cwd = tern.plugin.dir, timeout_ms = 60000 }, guard(done, function(r)
 				if r.status ~= 0 or not tern.fs.exists(rel) then
-					pcall(tern.fs.remove, rel)
+					remove(rel)
 					done(false, proc_failed("Preparing the image", r))
 					return
 				end
@@ -508,14 +523,23 @@ local function import_image(job: Job, finished: Done)
 		done(false, "Couldn't read that image, or it's over 25 MB. " .. install_hint() .. " to use large images.")
 		return
 	end
-	clear_assets(nil)
 	local rel = media_path(c, "bg", ext)
-	tern.fs.write(rel, bytes)
-	if ext == "svg" then
-		finish(rel, "Backdrop set")
-	else
-		finish(rel, "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint(), "warning")
-	end
+	tern.fs.mkdir(MEDIA)
+	-- Written off-thread: saved to the config only once it's whole, or a window reads too early.
+	tern.fs.write(rel, bytes):next(guard(done, function(_, write_err)
+		if write_err then
+			remove(rel)
+			-- Ends in the system's reason, after Tern's call name and the whole path.
+			done(false, "Couldn't save a copy of that image: " .. (string.match(write_err, ": ([^:]+)$") or write_err))
+			return
+		end
+		clear_assets(rel)
+		if ext == "svg" then
+			finish(rel, "Backdrop set")
+		else
+			finish(rel, "Backdrop set. Without ffmpeg, images over 4096 px won't show. " .. install_hint(), "warning")
+		end
+	end))
 end
 
 -- One import at a time (run_import): the one running, and the newest request waiting.
@@ -822,7 +846,7 @@ tern.timer(1000, function()
 	-- folder goes; deleting it reloads the plugin once more, a one-time cost.
 	local legacy = c.image ~= nil and string.sub(c.image, 1, #MEDIA) ~= MEDIA
 	if not (legacy and c.mode == "image") and tern.fs.exists("assets") then
-		pcall(tern.fs.remove, "assets")
+		remove("assets")
 	end
 	local outdated = legacy or (c.anim ~= nil and c.anim.w == nil)
 	if c.mode ~= "image" or not c.source or (copy_present(c) and not outdated) then
