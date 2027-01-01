@@ -19,7 +19,7 @@ An animated gradient, your own image, or a looping video behind the whole [Tern]
 
 ## Install
 
-Needs Tern 1.0.1 or later; built and tested on Tern 1.0.3 on macOS (0.9.23 on Windows). Linux is supported but not yet tested on a real machine; reports are welcome.
+Needs Tern 1.0.8 or later; built and tested on Tern 1.0.8 on macOS. Windows was last tested with an earlier Backdrop, on Tern 0.9.23. Linux is supported but not yet tested on a real machine; reports are welcome.
 
 > [!IMPORTANT]
 > The gradient and small images work as they are. Videos, GIFs and images larger than 4096 px need [ffmpeg](https://ffmpeg.org):
@@ -100,6 +100,7 @@ How it works under the hood, and why, is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-W
 
 ## Troubleshooting
 
+- **"requires Tern 1.0.8 or later"**, or **"unknown field `min_tern_version`"** on older versions: update Tern, then install again. The copy of Backdrop you had keeps working meanwhile.
 - **"Videos and GIFs need ffmpeg"**: install it (table above), then import again. No restart needed.
 - **The backdrop vanished after an update or reinstall**: Backdrop re-imports the original file on its own. If the original moved, the file row says so; choose it again.
 - **"Original moved or renamed"**: the saved copy still shows. Choose the file again to keep Recent tidy.

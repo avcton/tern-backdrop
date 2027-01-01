@@ -2,6 +2,7 @@ schema = 1
 id = "backdrop"
 name = "Backdrop"
 version = "1.4.0"
+min_tern_version = "1.0.8"
 description = "Animated gradient, image or video behind the Tern window, with bar tints and window look controls."
 icon = "backdrop"
 host = "host.luau"
