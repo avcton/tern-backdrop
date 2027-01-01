@@ -2,6 +2,12 @@
 
 All notable changes to Backdrop are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.3] - 2027-01-01
+
+### Fixed
+
+- With two Tern windows open, **Change…** opens the path field in the window you clicked it in; it could open in the other one.
+
 ## [1.5.2] - 2027-01-01
 
 ### Fixed
