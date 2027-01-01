@@ -239,9 +239,9 @@ local function mirror(cx)
 	local s = cx.settings
 	local cur = { opacity = s:get("opacity"), pane_opacity = s:get("pane_opacity"), blur = s:get("blur"),
 		material = s:get("material") }
-	-- Tern 1.0.3's own terminal background, drawn over Backdrop in shells and agent chats.
-	local ok_bg, bg = pcall(s.get, s, "background.source")
-	cur.bg = if ok_bg and type(bg) == "table" then bg.file or bg.folder else nil
+	-- Tern's own terminal background, drawn over Backdrop in shells and agent chats.
+	local bg = s:get("background.source")
+	cur.bg = if type(bg) == "table" then bg.file or bg.folder else nil
 	local prev = tern.kv.get("tern")
 	if prev and prev.opacity == cur.opacity and prev.pane_opacity == cur.pane_opacity and prev.blur == cur.blur
 		and prev.material == cur.material and prev.bg == cur.bg then
@@ -255,9 +255,25 @@ local function mirror(cx)
 	tern.kv.set("tern", cur)
 end
 
+-- Dragging a slider in Tern's settings fires this for every step; one pass covers a burst.
+local mirror_due = false
+tern.on("settings_changed", function()
+	if mirror_due then
+		return
+	end
+	mirror_due = true
+	tern.timer(200, function(cx)
+		mirror_due = false
+		if cx then
+			mirror(cx)
+		end
+	end)
+end)
+
 local applied_rev = -1
+-- The last win_rev and pick_req this window looked at, whichever window took them.
+local seen_win, seen_pick = -1, nil
 local loop = 0
-local last_mirror = -math.huge
 local last_err: string? = nil
 
 -- Tern pauses a plugin's timer hook for a few seconds after one callback runs past its
@@ -310,6 +326,8 @@ local function tick(cx, token: number)
 	end)
 	local t0 = tern.now()
 	local ok, err = pcall(function()
+		-- A kv read can hold up the window for 50 ms when the disk is slow, so an idle tick
+		-- makes three; anything else is read only when one of those changed.
 		local c = cfg()
 		local rev = c.rev or 0
 		if rev ~= applied_rev then
@@ -362,34 +380,35 @@ local function tick(cx, token: number)
 			end)
 		end
 		local win_rev = c.win_rev or 0
-		if cx and c.win and win_rev ~= (tern.kv.get("win_applied") or 0) then
-			local patch = {}
-			for _, k in WINDOW_KEYS do
-				if c.win[k] ~= nil then
-					patch[k] = c.win[k]
+		if cx and c.win and win_rev ~= seen_win then
+			if win_rev ~= (tern.kv.get("win_applied") or 0) then
+				local patch = {}
+				for _, k in WINDOW_KEYS do
+					if c.win[k] ~= nil then
+						patch[k] = c.win[k]
+					end
 				end
+				if next(patch) then
+					cx.settings:set_many(patch)
+				end
+				-- A patch table can't carry nil, which is what turns Tern's background off.
+				if c.win.tern_bg_off then
+					cx.settings:set("background.source", nil)
+				end
+				-- Mirror first: once applied, the page shows Tern's values instead of the request.
+				mirror(cx)
+				tern.kv.set("win_applied", win_rev)
 			end
-			if next(patch) then
-				cx.settings:set_many(patch)
-			end
-			-- A patch table can't carry nil, which is what turns Tern's background off.
-			if c.win.tern_bg_off then
-				cx.settings:set("background.source", nil)
-			end
-			tern.kv.set("win_applied", win_rev)
-			-- Mirror now: once applied, the page shows Tern's values instead of the request.
-			last_mirror = -math.huge
-		end
-		-- Tern's own window settings change rarely; checking them every 2 s is plenty.
-		if cx and t0 - last_mirror >= 2000 then
-			last_mirror = t0
-			mirror(cx)
+			seen_win = win_rev
 		end
 		-- "Change…" on the settings page (host half) asks for the path field here.
 		local pick = tern.kv.get("pick_req")
-		if cx and pick and pick.id ~= tern.kv.get("pick_done") then
-			tern.kv.set("pick_done", pick.id)
-			prompt_path(cx)
+		if cx and pick and pick.id ~= seen_pick then
+			seen_pick = pick.id
+			if pick.id ~= tern.kv.get("pick_done") then
+				tern.kv.set("pick_done", pick.id)
+				prompt_path(cx)
+			end
 		end
 		local res = tern.kv.get("import_result")
 		if cx and res and res.id ~= last_result then
@@ -419,6 +438,12 @@ local function start()
 end
 
 start()
+-- Loading fires no settings_changed.
+tern.timer(0, function(cx)
+	if cx then
+		mirror(cx)
+	end
+end)
 
 tern.command({
 	id = "settings",
